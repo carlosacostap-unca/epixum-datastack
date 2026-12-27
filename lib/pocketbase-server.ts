@@ -3,6 +3,8 @@ import { cookies } from 'next/headers';
 
 import { User } from '@/types';
 
+export const API_DOCS_ID = 'datastackapi001';
+
 // Server-side helper to get authenticated instance
 export async function createServerClient() {
   const cookieStore = await cookies();

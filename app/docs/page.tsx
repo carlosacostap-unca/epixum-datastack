@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { createServerClient } from "@/lib/pocketbase-server";
+import { API_DOCS_ID, createServerClient } from "@/lib/pocketbase-server";
 import Reference from "./Reference";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export default async function DocsPage() {
 
   // PocketBase also checks the document's allowlist with this user's session.
   const doc = await pb.collection("api_documentation")
-    .getOne<{ markdown: string }>("datastackapi001", {
+    .getOne<{ markdown: string }>(API_DOCS_ID, {
       fields: "markdown",
       cache: "no-store",
     })

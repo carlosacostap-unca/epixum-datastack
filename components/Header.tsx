@@ -1,83 +1,27 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import pb from "@/lib/pocketbase";
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState, useTransition } from "react";
-import { User } from "@/types";
+import { useTransition } from "react";
+import type { User } from "@/types";
 import { clearAuthCookieAndRedirect } from "@/lib/actions-auth";
 
-export default function Header() {
+type HeaderProps = {
+  user: Pick<User, "id" | "name" | "avatar" | "role"> | null;
+  canReadDocs: boolean;
+};
+
+export default function Header({ user, canReadDocs }: HeaderProps) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [isPending, startTransition] = useTransition();
 
-  useEffect(() => {
-    // Ensure we have the latest auth state from cookie
-    pb.authStore.loadFromCookie(document.cookie);
-    
-    // Refresh user data from server to get latest role
-    const refreshUser = async () => {
-      if (pb.authStore.isValid && pb.authStore.model) {
-        try {
-          const updatedUser = await pb.collection('users').getOne(pb.authStore.model.id);
-          // Update auth store with fresh data
-          pb.authStore.save(pb.authStore.token, updatedUser);
-          // Update cookie
-          document.cookie = pb.authStore.exportToCookie({ httpOnly: false });
-          setUser(updatedUser as unknown as User);
-        } catch (e: any) {
-          if (e?.status === 404 || e?.status === 401 || e?.status === 403) {
-            console.warn("No se pudo actualizar los datos del usuario (posible sesión expirada o falta de permisos).");
-          } else {
-            console.warn("Error de red al intentar actualizar el usuario:", e);
-          }
-          // Fallback to the current user model in the store
-          setUser(pb.authStore.model as unknown as User);
-        }
-      } else {
-         setUser(pb.authStore.model as unknown as User);
-      }
-      setIsLoading(false);
-    };
-
-    refreshUser();
-
-    // Subscribe to auth changes to update UI
-    const unsubscribe = pb.authStore.onChange((token, model) => {
-      setUser(model as unknown as User);
-    });
-
-    return () => {
-      unsubscribe();
-    };
-  }, []);
-
-  // No renderizar el Header en la página de inicio (ahora login) ni en la pantalla de vincular cuenta
-  if (pathname === "/" || pathname === "/vincular-cuenta") {
-    return null;
-  }
-
-  // Hide header for specific routes that have their own layout (like docentes dashboard)
-  if (pathname.startsWith("/docentes") || pathname.startsWith("/estudiantes")) {
-    return null;
-  }
-
-  // Hide while loading to prevent flashing the header for courses
-  if (isLoading && (pathname === "/" || pathname.startsWith("/courses/"))) {
-    return null;
-  }
-
-  // Hide header for guests on the home page (removes logo and Ingresar button)
-  if (!isLoading && !user && pathname === "/") {
-    return null;
-  }
-
-  // Don't show default header for docente dashboard and course pages, as they have their own layout
-  if (user?.role === 'docente' && (pathname === "/" || pathname.startsWith("/courses/"))) {
+  if (
+    pathname === "/" || pathname === "/vincular-cuenta" ||
+    pathname.startsWith("/docentes") || pathname.startsWith("/estudiantes") ||
+    (user?.role === "docente" && pathname.startsWith("/courses/"))
+  ) {
     return null;
   }
 
@@ -90,7 +34,7 @@ export default function Header() {
 
   return (
     <header className="bg-[var(--color-background)] py-6 px-6 relative z-50">
-      <div className="container mx-auto max-w-7xl flex justify-between items-center">
+      <div className="container mx-auto max-w-7xl flex flex-wrap justify-between items-center gap-4">
         <Link href="/" className="font-headline font-bold text-xl text-[var(--color-on-surface)] hover:opacity-80 transition-opacity flex items-center gap-3">
           <Image 
             src="/epixum-logo.png" 
@@ -101,9 +45,9 @@ export default function Header() {
           />
           <span>Epixum - Data Stack</span>
         </Link>
-        <div className="flex items-center gap-6">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-4">
           {user?.role === 'admin' && (
-            <>
+            <nav aria-label="Administración" className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <Link 
                 href="/admin/users" 
                 className="text-sm font-medium text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)] transition-colors"
@@ -122,7 +66,17 @@ export default function Header() {
               >
                 Solicitudes
               </Link>
-            </>
+              {canReadDocs && (
+                <Link
+                  href="/docs"
+                  prefetch={false}
+                  aria-current={pathname === "/docs" ? "page" : undefined}
+                  className="text-sm font-medium text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)] aria-[current=page]:text-primary transition-colors"
+                >
+                  Documentación de la API
+                </Link>
+              )}
+            </nav>
           )}
           {user ? (
             <div className="flex items-center gap-6">
