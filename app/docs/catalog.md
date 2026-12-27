@@ -6,6 +6,10 @@ Las rutas incluyen `/api`. Reemplazá `{id}` por el identificador del registro y
 
 Esta referencia pública reúne 160 operaciones. Cada solicitud sigue sujeta a los permisos de la aplicación y de PocketBase. La disponibilidad de las funciones estándar depende de la versión y configuración del servidor.
 
+**OpenAPI 3.0** · [Catálogo completo (160 operaciones)](/openapi.json) · [Solo PocketBase (158 operaciones)](/openapi-pocketbase.json)
+
+Para importar en Nexo MCP, usá el servidor de PocketBase como URL base, sin agregar `/api`. En el campo del documento OpenAPI pegá el enlace de **Solo PocketBase**. Elegí **Sin credencial** para la descarga.
+
 Seleccioná **Parámetros y ejemplos** debajo de cada ruta para consultar los campos y copiar los ejemplos en JSON. Los datos son ficticios. Abrir los ejemplos no ejecuta solicitudes.
 
 ## Registros de la aplicación

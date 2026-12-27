@@ -5,8 +5,8 @@ import {
 } from "./parameters";
 
 export type Operation = { verb: string; path: string; access?: string };
-const host = "https://pocketbase-datastack.epixum.com";
-const appHost = "https://datastack.epixum.com";
+export const host = "https://pocketbase-datastack.epixum.com";
+export const appHost = "https://datastack.epixum.com";
 
 function describe({ verb, path, access }: Operation): Spec {
   const match = path.match(/^\/api\/collections\/([^/]+)\/(.+)$/);

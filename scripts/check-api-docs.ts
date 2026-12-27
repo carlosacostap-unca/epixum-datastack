@@ -2,8 +2,10 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { exampleFor } from "../app/docs/examples";
+import { openApiDocument } from "../app/docs/openapi";
 
-const rows = readFileSync("app/docs/catalog.md", "utf8").split(/\r?\n/).filter(line => line.startsWith("| `"));
+const markdown = readFileSync("app/docs/catalog.md", "utf8");
+const rows = markdown.split(/\r?\n/).filter(line => line.startsWith("| `"));
 const operations = new Set<string>();
 for (const line of rows) {
   const [verb, path, , access] = line.split("|").slice(1, -1).map(s => s.trim().replaceAll("`", ""));
@@ -49,3 +51,33 @@ for (const line of rows) {
 }
 assert.equal(operations.size, 160);
 console.log("OK · " + operations.size + " operaciones con parámetros y ejemplos JSON");
+
+const complete = openApiDocument(markdown, "all");
+const pocketbase = openApiDocument(markdown, "pocketbase");
+const ids = new Set<string>();
+for (const [path, methods] of Object.entries(complete.paths)) {
+  const app = ["/api/import", "/api/resend-emails"].includes(path);
+  assert.deepEqual(pocketbase.paths[path], app ? undefined : methods);
+  for (const [verb, op] of Object.entries(methods)) {
+    const key = verb.toUpperCase() + " " + path.replace("{coleccion}", "{colección}");
+    assert(operations.has(key), key);
+    assert(!ids.has(op.operationId), op.operationId);
+    ids.add(op.operationId);
+    assert.equal((op.servers ?? complete.servers)[0].url, app
+      ? "https://datastack.epixum.com" : "https://pocketbase-datastack.epixum.com", key);
+    assert.deepEqual(op.parameters.filter(p => p.in === "path" && p.required).map(p => p.name),
+      [...path.matchAll(/\{(\w+)\}/g)].map(m => m[1]), key);
+    for (const option of op.security) {
+      for (const scheme of Object.keys(option)) assert(scheme in complete.components.securitySchemes, key);
+    }
+    if (verb === "head" || op.responses[204]) assert.equal(Object.values(op.responses)[0].content, undefined, key);
+  }
+}
+assert.equal(ids.size, 160);
+assert.equal(Object.values(pocketbase.paths).flatMap(Object.keys).length, 158);
+assert.deepEqual(pocketbase.paths["/api/collections/courses/records"].get.security, []);
+assert.deepEqual(pocketbase.paths["/api/settings"].patch.security, [{ Superusuario: [] }]);
+assert.deepEqual(complete.paths["/api/resend-emails"].get.security, [{ CuentaDatastack: [] }]);
+assert(pocketbase.paths["/api/backups/upload"].post.requestBody?.content["multipart/form-data"]);
+assert(pocketbase.paths["/api/collections/users/records"].post.requestBody?.content["application/json"].example);
+console.log("OK · OpenAPI completo (160) y PocketBase (158)");
