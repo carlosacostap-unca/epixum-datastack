@@ -76,6 +76,39 @@
 .docs [data-verb=POST] { background: #142e52; color: #9dceff; }
 .docs [data-verb=PATCH] { background: #43300f; color: #ffdb83; }
 .docs [data-verb=DELETE] { background: #472027; color: #ffafb8; }
+.route { display: block; width: 100%; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.route span { display: block; width: fit-content; font-size: .875rem; color: #80dda9; margin-top: .3rem; }
+.route span::before { content: "+"; margin-right: .4rem; }
+.route[aria-expanded=true] span::before { content: "−"; }
+.route:hover span { text-decoration: underline; text-underline-offset: .2em; }
+.docs button:focus-visible { outline: 2px solid #68fca0; outline-offset: .2rem; }
+.docs .expanded td { padding: 0; }
+.details { background: #151b19; padding: 1.25rem; border-left: 2px solid #53d796; }
+.details h4 { font-size: 1.1rem; font-weight: 650; }
+.details h4:not(:first-child) { margin-top: 1.6rem; }
+.details dl { margin: .65rem 0; }
+.details dl > div {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr 1fr 3fr;
+  gap: .3rem .8rem;
+  border-top: 1px solid #32403b;
+  padding: .65rem 0;
+}
+.details dt { color: #8ff5bb; }
+.details dd:not(:last-child) { color: #c2cdc7; font-size: .89rem; }
+.examples { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.example { background: #0b100e; border: 1px solid #34433b; border-radius: .6rem; min-width: 0; }
+.example > div { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .65rem 1rem; border-bottom: 1px solid #34433b; }
+.example h5 { font-weight: 600; }
+.example button { font-size: .875rem; color: #80dda9; cursor: pointer; }
+.example button:hover { text-decoration: underline; }
+.example pre { background: transparent; margin: 0; tab-size: 2; }
+.example pre code { font-size: .875rem; }
+@media (max-width: 900px) {
+  .examples { grid-template-columns: minmax(0, 1fr); }
+  .details dl > div { grid-template-columns: 1fr 1fr; }
+  .details dt, .details dd:last-child { grid-column: 1 / -1; }
+}
 @media (max-width: 1100px) {
   .docs { display: block; padding-top: 1rem; }
   .docs nav { position: static; display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.8rem; }
@@ -99,4 +132,7 @@
   .docs td:nth-child(n+3) { grid-column: 2; }
   .docs td:nth-child(4) { color: #c5c6c8; font-size: .93rem; }
   .docs td:nth-child(4)::before { content: "Acceso · "; font-weight: 600; }
+  .docs tbody .expanded { display: block; padding: 0; }
+  .details { padding: .85rem; }
+  .example pre { padding: .65rem; }
 }
