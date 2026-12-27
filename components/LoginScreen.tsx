@@ -36,8 +36,7 @@ export default function LoginScreen() {
     // ya que Next.js implementa `redirect()` lanzando un error especial
     // que no debe ser atrapado por el catch.
     if (token && model) {
-      const openDocs = new URLSearchParams(window.location.search).get("next") === "/docs";
-      await setAuthCookieAndRedirect(token, model, openDocs);
+      await setAuthCookieAndRedirect(token, model);
     }
   };
 
@@ -104,6 +103,9 @@ export default function LoginScreen() {
           >
             Vincula tu cuenta de Google aquí
           </button>
+          <Link href="/docs" prefetch={false} className="block mt-4 hover:underline hover:text-white">
+            Documentación de la API
+          </Link>
         </div>
       </div>
     </div>

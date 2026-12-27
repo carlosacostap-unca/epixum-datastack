@@ -10,10 +10,9 @@ import { clearAuthCookieAndRedirect } from "@/lib/actions-auth";
 
 type HeaderProps = {
   user: Pick<User, "id" | "name" | "avatar" | "role"> | null;
-  canReadDocs: boolean;
 };
 
-export default function Header({ user, canReadDocs }: HeaderProps) {
+export default function Header({ user }: HeaderProps) {
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
 
@@ -66,16 +65,14 @@ export default function Header({ user, canReadDocs }: HeaderProps) {
               >
                 Solicitudes
               </Link>
-              {canReadDocs && (
-                <Link
-                  href="/docs"
-                  prefetch={false}
-                  aria-current={pathname === "/docs" ? "page" : undefined}
-                  className="text-sm font-medium text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)] aria-[current=page]:text-primary transition-colors"
-                >
-                  Documentación de la API
-                </Link>
-              )}
+              <Link
+                href="/docs"
+                prefetch={false}
+                aria-current={pathname === "/docs" ? "page" : undefined}
+                className="text-sm font-medium text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)] aria-[current=page]:text-primary transition-colors"
+              >
+                Documentación de la API
+              </Link>
             </nav>
           )}
           {user ? (

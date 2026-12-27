@@ -17,14 +17,9 @@ export function proxy(request: NextRequest) {
   const pbAuth = request.cookies.get('pb_auth');
   const isLoggedIn = !!pbAuth?.value;
 
-  // Allow access to home page and account linking for unauthenticated users
-  if (!isLoggedIn && path !== '/' && path !== '/vincular-cuenta') {
-    const loginUrl = new URL('/', request.url);
-    if (path === '/docs') loginUrl.searchParams.set('next', '/docs');
-    return NextResponse.redirect(loginUrl);
+  if (!isLoggedIn && !['/', '/vincular-cuenta', '/docs'].includes(path)) {
+    return NextResponse.redirect(new URL('/', request.url));
   }
-
-
 
   return NextResponse.next();
 }
