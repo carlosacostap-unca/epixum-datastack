@@ -1,6 +1,7 @@
 "use server";
 
 import { createServerClient } from "@/lib/pocketbase-server";
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { sendApprovalEmail } from "./email";
 
@@ -37,11 +38,7 @@ export async function submitEnrollmentRequest(formData: FormData) {
 
     revalidatePath("/");
     return { success: true };
-  } catch (error: any) {
-    console.error("Error al enviar solicitud de matrícula:", error);
-    if (error?.response?.data) {
-      console.error("Detalles de validación PocketBase:", JSON.stringify(error.response.data, null, 2));
-    }
+  } catch {
     return { success: false, error: "Ocurrió un error al enviar la solicitud." };
   }
 }
@@ -67,7 +64,7 @@ export async function updateEnrollmentStatus(id: string, status: "approved" | "r
       
       // Buscar si el usuario ya existe por email (requiere que el rol docente pueda listar/buscar usuarios)
       const existingUsers = await pb.collection("users").getList(1, 1, {
-        filter: `email="${request.email}"`,
+        filter: pb.filter("email = {:email}", { email: request.email }),
         requestKey: null
       });
 
@@ -75,7 +72,7 @@ export async function updateEnrollmentStatus(id: string, status: "approved" | "r
         studentId = existingUsers.items[0].id;
       } else {
         // Crear nuevo usuario (requiere que el rol docente pueda crear usuarios)
-        const randomPassword = Math.random().toString(36).slice(-12) + "A1@";
+        const randomPassword = randomBytes(32).toString("base64url");
         
         const newUser = await pb.collection("users").create({
           email: request.email,
@@ -106,7 +103,7 @@ export async function updateEnrollmentStatus(id: string, status: "approved" | "r
                 students: [...currentStudents, studentId]
               });
             }
-          } catch (err: any) {
+          } catch (err) {
             console.error(`Error al matricular estudiante en el curso ${courseId}:`, err);
           }
         }

@@ -140,7 +140,9 @@ function operation(row: { verb: string; description: string; access?: string }, 
     tags: [tag], summary: row.description,
     description: [row.access && "Acceso · " + row.access, example.note].filter(Boolean).join("\n\n") || undefined,
     ...(url.origin === appHost ? { servers: [{ url: appHost }] } : {}),
-    security: security(example.parameters), parameters,
+    security: security(example.parameters), parameters: path === "/api/import"
+      ? [...parameters, { name: "X-Confirm-Import", in: "header", required: true,
+          schema: { type: "string", enum: ["students"] }, example: "students" }] : parameters,
     requestBody: requestBody(example, path), responses: responses(example),
   };
 }

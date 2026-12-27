@@ -70,7 +70,7 @@ function describe({ verb, path, access }: Operation): Spec {
         body: { clientId: "cliente00000001", subscriptions: ["courses/*"] }, ...empty,
       };
     case "/api/import":
-      return { parameters: [], note: "Esta operación modifica datos. El archivo y el curso se configuran en el servidor. No adjuntes un CSV.",
+      return { parameters: [header("Cookie", "Sesión pb_auth de administrador verificado."), header("X-Confirm-Import", "Enviá students para confirmar el alta y la matrícula.")], note: "Esta operación modifica datos. El archivo y el curso se configuran en el servidor. No adjuntes un CSV.",
         response: { total: 1, success: 1, failed: 0, details: [
           { email: "luna@example.com", status: "User created", id: exampleId },
           { status: "Course updated", newStudentsCount: 1 },
@@ -110,6 +110,7 @@ export function exampleFor(operation: Operation) {
     if (param.location !== "Encabezado") continue;
     if (param.name === "Authorization") headers.Authorization = param === root ? "<TOKEN_SUPERUSUARIO>" : "<TOKEN_SESIÓN>";
     if (param.name === "Cookie") headers.Cookie = "pb_auth=<SESIÓN>";
+    if (param.name === "X-Confirm-Import") headers[param.name] = "students";
     if (param.name === "Accept") headers.Accept = "text/event-stream";
   }
   if (spec.body) {

@@ -18,7 +18,9 @@ const edits: Record<string, string> = {
 };
 
 export function recordSpec(verb: string, collection: string, list: boolean, access: string): Spec {
-  const auth = access === "Público" ? [] : [access === "Solo superusuario" ? root : session];
+  const auth = collection === "users" && verb === "POST"
+    ? [{ ...session, required: false, description: "Sesión de admin verificado para crear roles distintos de estudiante." }]
+    : access === "Público" ? [] : [access === "Solo superusuario" ? root : session];
   if (verb === "DELETE") return { parameters: auth, ...empty };
 
   const schema = fieldsOf(collection);

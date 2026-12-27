@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import PocketBase from 'pocketbase';
+import { randomBytes } from 'node:crypto';
+import { createServerClient } from '@/lib/pocketbase-server';
 import fs from 'fs';
 import path from 'path';
 
@@ -10,25 +11,13 @@ function parseCSVLine(line: string) {
 }
 
 export async function GET(request: Request) {
-  const url = process.env.NEXT_PUBLIC_POCKETBASE_URL;
-  if (!url) {
-    return NextResponse.json({ error: 'PocketBase URL is not configured' }, { status: 500 });
+  const pb = await createServerClient();
+  const account = pb.authStore.record;
+  if (!account || account.collectionName !== "users" || !account.verified || account.role !== "admin") {
+    return NextResponse.json({ error: "Se requiere una sesión de administrador verificada." }, { status: 403 });
   }
-
-  const pb = new PocketBase(url);
-
-  // Authenticate as Admin using credentials from .env.local
-  const adminEmail = process.env.POCKETBASE_ADMIN_EMAIL;
-  const adminPassword = process.env.POCKETBASE_ADMIN_PASSWORD;
-
-  if (!adminEmail || !adminPassword) {
-    return NextResponse.json({ error: 'Admin credentials not configured in .env.local' }, { status: 500 });
-  }
-
-  try {
-    await pb.admins.authWithPassword(adminEmail, adminPassword);
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to authenticate as admin. Check .env.local credentials.' }, { status: 401 });
+  if (request.headers.get("X-Confirm-Import") !== "students") {
+    return NextResponse.json({ error: "Confirmá la importación de estudiantes." }, { status: 400 });
   }
 
   const courseId = 'kvwxjfthck7ciuy';
@@ -48,7 +37,7 @@ export async function GET(request: Request) {
     total: dataLines.length,
     success: 0,
     failed: 0,
-    details: [] as any[]
+    details: [] as Record<string, unknown>[]
   };
 
   const studentIds: string[] = [];
@@ -72,9 +61,11 @@ export async function GET(request: Request) {
       // 1. Check if user already exists by email or DNI
       let existingUser = null;
       try {
-        existingUser = await pb.collection('users').getFirstListItem(`email="${email}" || dni="${dni}"`);
+        existingUser = await pb.collection('users').getFirstListItem(
+          pb.filter('email = {:email} || dni = {:dni}', { email, dni })
+        );
       } catch (e) {
-        // Not found, which is fine
+        if (!(e && typeof e === "object" && "status" in e && e.status === 404)) throw e;
       }
 
       let studentId;
@@ -83,13 +74,13 @@ export async function GET(request: Request) {
         studentId = existingUser.id;
         results.details.push({ email, status: 'User already exists', id: studentId });
       } else {
-        // Create new user
+        const password = randomBytes(32).toString("base64url");
         const newUser = await pb.collection('users').create({
           username: `user_${dni}`,
           email: email,
           emailVisibility: true,
-          password: dni, // Using DNI as default password
-          passwordConfirm: dni,
+          password,
+          passwordConfirm: password,
           name: `${nombre} ${apellido}`,
           firstName: nombre,
           lastName: apellido,
@@ -105,9 +96,8 @@ export async function GET(request: Request) {
       studentIds.push(studentId);
       results.success++;
 
-    } catch (err: any) {
-      console.error(`Error processing ${email}:`, err.message);
-      results.details.push({ email, status: 'Error', error: err.message });
+    } catch {
+      results.details.push({ email, status: 'Error' });
       results.failed++;
     }
   }
@@ -125,9 +115,8 @@ export async function GET(request: Request) {
     });
     
     results.details.push({ status: 'Course updated', newStudentsCount: newStudents.length });
-  } catch (err: any) {
-    console.error('Error updating course:', err.message);
-    results.details.push({ status: 'Course update error', error: err.message });
+  } catch {
+    results.details.push({ status: 'Course update error' });
   }
 
   return NextResponse.json(results);

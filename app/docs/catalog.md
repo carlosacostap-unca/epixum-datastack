@@ -31,7 +31,7 @@ Host: pocketbase-datastack.epixum.com
 |---|---|---|---|
 | `GET` | `/api/collections/users/records` | Listar | Titular, docente o admin |
 | `GET` | `/api/collections/users/records/{id}` | Ver | Titular, docente o admin |
-| `POST` | `/api/collections/users/records` | Crear | Público |
+| `POST` | `/api/collections/users/records` | Crear | Público solo para estudiante. Otros roles requieren admin verificado |
 | `PATCH` | `/api/collections/users/records/{id}` | Modificar | Titular sin enviar el campo `role`, o admin |
 | `DELETE` | `/api/collections/users/records/{id}` | Eliminar | Titular o admin |
 
@@ -229,7 +229,7 @@ Referencias de [archivos](https://pocketbase.io/docs/api-files/), [estado](https
 
 | Método | Ruta | Función |
 |---|---|---|
-| `GET` | `/api/import` | Importa estudiantes desde un CSV, crea cuentas y actualiza las inscripciones de un curso. Es una operación administrativa que modifica datos. |
+| `GET` | `/api/import` | Importa estudiantes desde un CSV y actualiza inscripciones. Requiere admin verificado y confirmación explícita. |
 | `GET` | `/api/resend-emails` | Reenvía correos a solicitudes de inscripción aprobadas. Requiere sesión de admin o docente. |
 
 Las Server Actions de la interfaz no tienen rutas REST públicas estables.

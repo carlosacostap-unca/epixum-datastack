@@ -1,5 +1,6 @@
 import { createServerClient } from "@/lib/pocketbase-server";
 import ProfileForm from "@/components/profile/ProfileForm";
+import NexoLink from "@/components/profile/NexoLink";
 import { User } from "@/types";
 import { notFound, redirect } from "next/navigation";
 
@@ -17,7 +18,7 @@ export default async function ProfilePage() {
   let userData: User;
   try {
     userData = await pb.collection("users").getOne<User>(currentUser.id);
-  } catch (error) {
+  } catch {
     // If user is logged in but record not found, it's weird, but handle it
     return notFound();
   }
@@ -30,6 +31,9 @@ export default async function ProfilePage() {
            <ProfileForm user={userData} />
         </div>
       </div>
+      {process.env.NEXO_SEAL_KEY && process.env.DATASTACK_EXCHANGE_KEY &&
+        process.env.DATASTACK_ORIGIN && process.env.NEXO_POCKETBASE_URL &&
+        <NexoLink key={currentUser.id} />}
     </div>
   );
 }

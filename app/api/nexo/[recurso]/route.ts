@@ -1,13 +1,14 @@
-import { createHash } from "node:crypto";
-import PocketBase, { ClientResponseError, type RecordModel } from "pocketbase";
+import type PocketBase from "pocketbase";
+import type { RecordModel } from "pocketbase";
+import { failure, json, personal } from "../access";
 import { visibleCourse, visibleDelivery } from "../policy";
 
 const base = "https://datastack.epixum.com/api/nexo/";
 const id = /^[a-z0-9]{15}$/;
-const security = [{ SesionDatastack: [], TitularNexo: [] }];
+const security = [{ LecturaDatastack: [], TitularNexo: [] }];
 const responses = {
   200: { description: "Total y lista de registros visibles para la cuenta." },
-  401: { description: "Sesión inválida o vencida." },
+  401: { description: "Vínculo inválido o vencido." },
   403: { description: "Identidad no autorizada o curso fuera del alcance." },
 };
 const contract = {
@@ -15,7 +16,7 @@ const contract = {
   info: { title: "Datastack · Mi actividad", version: "1.0.0" },
   servers: [{ url: base }],
   components: { securitySchemes: {
-    SesionDatastack: { type: "http", scheme: "bearer" },
+    LecturaDatastack: { type: "http", scheme: "bearer" },
     TitularNexo: { type: "apiKey", in: "header", name: "X-Nexo-Titular" },
   } },
   paths: {
@@ -33,9 +34,6 @@ const contract = {
   },
 };
 
-function json(data: unknown, status = 200) {
-  return Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
-}
 const deny = (status: number) => json({ error: "Consulta no disponible." }, status);
 
 async function courses(pb: PocketBase, user: RecordModel, course: string | null) {
@@ -71,36 +69,14 @@ export async function GET(request: Request, context: { params: Promise<{ recurso
   if (recurso === "cursos" ? query.size !== 0 : query.size !== 1 || !course || !id.test(course)) {
     return deny(400);
   }
-  const token = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-  const owner = request.headers.get("X-Nexo-Titular");
-  if (!token || !owner) return deny(401);
-  // Explicit opt-in. The local exercise must never inherit the public app's database.
-  const url = URL.parse(process.env.NEXO_POCKETBASE_URL ?? "");
-  if (!url || url.username || url.password || url.href !== url.origin + "/" ||
-      (url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "127.0.0.1"))) {
-    return deny(503);
-  }
-  // Never use a shared client, a cookie from the web app or a superuser.
-  const pb = new PocketBase(url.origin);
-  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8000)]);
-  pb.beforeSend = (url, options) => ({
-    url, options: { ...options, cache: "no-store", redirect: "error", signal },
-  });
-  pb.authStore.save(token);
   try {
-    const { record: user } = await pb.collection("users").authRefresh();
-    if (user.collectionName !== "users" || !user.verified || !user.email ||
-        !["admin", "docente", "estudiante"].includes(user.role) ||
-        createHash("sha256").update(user.email.trim().toLowerCase()).digest("hex") !== owner) {
-      return deny(403);
-    }
+    const { pb, user } = await personal(request);
     const visible = await courses(pb, user, course);
     if (course && visible.length !== 1) return deny(403);
     const items = course ? await deliveries(pb, user, visible[0])
       : visible.map(({ id, title, status }) => ({ id, title, status }));
     return json({ total: items.length, items });
   } catch (error) {
-    if (error instanceof ClientResponseError && [401, 403].includes(error.status)) return deny(error.status);
-    return deny(502);
+    return failure(error);
   }
 }
