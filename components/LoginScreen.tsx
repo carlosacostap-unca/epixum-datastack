@@ -36,7 +36,8 @@ export default function LoginScreen() {
     // ya que Next.js implementa `redirect()` lanzando un error especial
     // que no debe ser atrapado por el catch.
     if (token && model) {
-      await setAuthCookieAndRedirect(token, model);
+      const openDocs = new URLSearchParams(window.location.search).get("next") === "/docs";
+      await setAuthCookieAndRedirect(token, model, openDocs);
     }
   };
 
